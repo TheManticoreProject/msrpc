@@ -8,17 +8,18 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"os"
 	"sort"
 	"strings"
 
 	"github.com/TheManticoreProject/Manticore/logger"
 	"github.com/TheManticoreProject/Manticore/network/dcerpc/interfaces/catalog"
 	epmfunctions "github.com/TheManticoreProject/Manticore/network/dcerpc/interfaces/e1af8308-5d1f-11c9-91a4-08002b14a0fa/3.0/functions"
-	"github.com/TheManticoreProject/Manticore/network/dcerpc/interfaces/e1af8308-5d1f-11c9-91a4-08002b14a0fa/3.0/structures"
 	"github.com/TheManticoreProject/Manticore/windows/guid"
+	structures "github.com/TheManticoreProject/Manticore/windows/protocols/ms-rpce"
 
 	"github.com/TheManticoreProject/msrpc/config"
-	"github.com/TheManticoreProject/msrpc/core/utils"
+	"github.com/TheManticoreProject/msrpc/utils"
 )
 
 // Binding is a single registration of an interface: where it can be reached and any
@@ -220,11 +221,11 @@ func printJSON(interfaces []Interface) error {
 	if interfaces == nil {
 		interfaces = []Interface{}
 	}
-	out, err := json.MarshalIndent(interfaces, "", "  ")
-	if err != nil {
-		return fmt.Errorf("error encoding JSON: %s", err)
+	encoder := json.NewEncoder(os.Stdout)
+	encoder.SetIndent("", "  ")
+	if err := encoder.Encode(interfaces); err != nil {
+		return fmt.Errorf("error writing JSON: %w", err)
 	}
-	logger.Print(string(out))
 	return nil
 }
 

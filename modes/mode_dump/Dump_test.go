@@ -4,8 +4,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/TheManticoreProject/Manticore/network/dcerpc/interfaces/e1af8308-5d1f-11c9-91a4-08002b14a0fa/3.0/structures"
 	"github.com/TheManticoreProject/Manticore/windows/guid"
+	structures "github.com/TheManticoreProject/Manticore/windows/protocols/ms-rpce"
 )
 
 // samrUUID and srvsvcUUID are well-known interfaces present in the framework catalog;

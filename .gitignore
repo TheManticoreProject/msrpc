@@ -24,4 +24,12 @@ go.work.sum
 # env file
 .env
 
-./bin/*
+# Build outputs
+/bin/
+/build/
+/release/
+/manticore-msrpc
+
+# Local project notes and agent configuration
+/.private/
+/.claude/

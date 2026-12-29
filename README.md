@@ -1,9 +1,9 @@
-![](./.github/banner.png)
+![msrpc, part of The Manticore Project](./.github/banner.png)
 
 <p align="center">
       Enumerate, monitor, and fuzz MS-RPC interfaces through a target's endpoint mapper.
       <br>
-      <a href="https://github.com/TheManticoreProject/msrpc/actions/workflows/release.yaml" title="Build"><img alt="Build and Release" src="https://github.com/TheManticoreProject/msrpc/actions/workflows/release.yaml/badge.svg"></a>
+      <a href="https://github.com/TheManticoreProject/msrpc/actions/workflows/commit.yaml" title="Build on commit"><img alt="Build on commit" src="https://github.com/TheManticoreProject/msrpc/actions/workflows/commit.yaml/badge.svg"></a>
       <img alt="GitHub release (latest by date)" src="https://img.shields.io/github/v/release/TheManticoreProject/msrpc">
       <img alt="Go Report Card" src="https://goreportcard.com/badge/github.com/TheManticoreProject/msrpc">
       <br>
@@ -26,16 +26,29 @@ binary with verb subcommands over a shared connection/auth core.
       MS-SRVS) using the framework's interface catalog.
 - [x] Human-readable tree output and a machine-readable `--json` mode.
 
+## Installation
+
+Build from source with Go 1.25 or newer.
+
+```sh
+git clone https://github.com/TheManticoreProject/msrpc.git
+cd msrpc
+go build -o manticore-msrpc .
+```
+
+On Windows, use `go build -o manticore-msrpc.exe .`. When a release is published,
+its [assets](https://github.com/TheManticoreProject/msrpc/releases) include binaries
+named `manticore-msrpc-<os>-<arch>` with an `.exe` extension on Windows.
+
 ## Usage
 
-The first positional argument is the mode. Running the tool with no mode prints the
-list of available modes:
+The first positional argument selects the mode. Use `--help` to list the available modes.
 
-```
-$ ./msrpc
-msrpc - by Remi GASCOU (Podalirius) @ TheManticoreProject - v1.0.0
+```text
+$ ./manticore-msrpc --help
+manticore-msrpc - by Remi GASCOU (Podalirius) @ TheManticoreProject - v1.0.0
 
-Usage: msrpc <cli|dump|monitor>
+Usage: manticore-msrpc <cli|dump|monitor>
 
    cli      Open an interactive console to bind and fuzz RPC interfaces on the target.
    dump     Enumerate all RPC endpoints registered with the target's endpoint mapper.
@@ -48,45 +61,46 @@ Enumerate every endpoint the target's endpoint mapper has registered. Over the d
 TCP transport the endpoint mapper is typically reachable unauthenticated:
 
 ```
-$ ./msrpc dump --host 10.0.0.5
+$ ./manticore-msrpc dump --host 10.0.0.5
 ```
 
-Over the SMB named-pipe transport an authenticated session to `IPC$` is required:
+The SMB named-pipe transport requires an authenticated session to `IPC$`.
+For password authentication, set `MSRPC_PASSWORD` before running these examples.
 
 ```
-$ ./msrpc dump --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -p 'Passw0rd!'
-$ ./msrpc dump --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -H :a1b2c3...
+$ ./manticore-msrpc dump --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -p "$MSRPC_PASSWORD"
+$ ./manticore-msrpc dump --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -H :a1b2c3...
 ```
 
-Filter the results to a single interface or service, and/or emit JSON:
+Use `--filter` to narrow the results by interface or service. Use `--json` to write the result array to stdout.
 
 ```
-$ ./msrpc dump --host 10.0.0.5 --filter spoolss
-$ ./msrpc dump --host 10.0.0.5 --json
+$ ./manticore-msrpc dump --host 10.0.0.5 --filter spoolss
+$ ./manticore-msrpc dump --host 10.0.0.5 --json
 ```
 
-Options:
+```text
+$ ./manticore-msrpc dump --help
+Usage: manticore-msrpc dump [--domain <string>] [--username <string>] [--password <string>] [--hashes <string>] --host <string> [--transport <string>] [--port <tcp port>] [--filter <string>] [--json] [--debug]
 
-```
-Usage: msrpc dump --host <string> [--transport <string>] [--port <tcp port>] [--filter <string>] [--json] [--debug] [-d <string>] [-u <string>] [-p <string>] [-H <string>]
+
+  Authentication:
+    -d, --domain <string>   Active Directory domain to authenticate to (smb transport). (default: "")
+    -u, --username <string> User to authenticate as (smb transport). (default: "")
+    -p, --password <string> Password to authenticate with (smb transport). (default: "")
+    -H, --hashes <string>   NT/LM hashes, format is LMhash:NThash (smb transport). (default: "")
 
   Connection Settings:
     --host <string>          Hostname or IP address of the target machine.
     -t, --transport <string> Transport to reach the endpoint mapper: 'tcp' (ncacn_ip_tcp) or 'smb' (ncacn_np). (default: "tcp")
-    --port <tcp port>        Endpoint mapper port (default: 135 for tcp, 445 for smb).
-
-  Authentication:
-    -d, --domain <string>   Active Directory domain to authenticate to (smb transport).
-    -u, --username <string> User to authenticate as (smb transport).
-    -p, --password <string> Password to authenticate with (smb transport).
-    -H, --hashes <string>   NT/LM hashes, format is LMhash:NThash (smb transport).
+    --port <tcp port>        Endpoint mapper port (default: 135 for tcp, 445 for smb). (default: 0)
 
   Dump options:
-    -f, --filter <string>   Keep only interfaces whose UUID, name, protocol or binding matches this case-insensitive substring.
+    -f, --filter <string> Keep only interfaces whose UUID, name, protocol or binding matches this case-insensitive substring. (default: "")
 
   Output:
-    --json     Emit JSON instead of the tree view.
-    --debug    Enable debug mode.
+    --json          Emit JSON instead of the tree view. (default: false)
+    --debug         Enable debug mode. (default: false)
 ```
 
 ### `monitor`
@@ -98,9 +112,9 @@ or `Endpoint was deleted` (red). Steady-state endpoints stay silent. Press `Ctrl
 stop.
 
 ```
-$ ./msrpc monitor --host 10.0.0.5
-$ ./msrpc monitor --host 10.0.0.5 --interval 5 --filter spoolss
-$ ./msrpc monitor --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -p 'Passw0rd!'
+$ ./manticore-msrpc monitor --host 10.0.0.5
+$ ./manticore-msrpc monitor --host 10.0.0.5 --interval 5 --filter spoolss
+$ ./manticore-msrpc monitor --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -p "$MSRPC_PASSWORD"
 ```
 
 ```
@@ -109,12 +123,28 @@ $ ./msrpc monitor --host 10.0.0.5 --transport smb -d MANTICORE -u jdoe -p 'Passw
 [2026-06-16 19h23m07s] Endpoint was deleted: spoolss 12345678-1234-abcd-ef00-0123456789ab v1.0: ncacn_ip_tcp:10.0.0.5[49680] (MS-RPRN - Print System Remote Protocol)
 ```
 
-Extra options:
+```text
+$ ./manticore-msrpc monitor --help
+Usage: manticore-msrpc monitor [--domain <string>] [--username <string>] [--password <string>] [--hashes <string>] --host <string> [--transport <string>] [--port <tcp port>] [--interval <int>] [--filter <string>] [--debug]
 
-```
+
+  Authentication:
+    -d, --domain <string>   Active Directory domain to authenticate to (smb transport). (default: "")
+    -u, --username <string> User to authenticate as (smb transport). (default: "")
+    -p, --password <string> Password to authenticate with (smb transport). (default: "")
+    -H, --hashes <string>   NT/LM hashes, format is LMhash:NThash (smb transport). (default: "")
+
+  Connection Settings:
+    --host <string>          Hostname or IP address of the target machine.
+    -t, --transport <string> Transport to reach the endpoint mapper: 'tcp' (ncacn_ip_tcp) or 'smb' (ncacn_np). (default: "tcp")
+    --port <tcp port>        Endpoint mapper port (default: 135 for tcp, 445 for smb). (default: 0)
+
   Monitor options:
-    -i, --interval <int>    Seconds between endpoint-map snapshots. (default: 1)
-    -f, --filter <string>   Keep only interfaces whose UUID, name, protocol or binding matches this case-insensitive substring.
+    -i, --interval <int>  Seconds between endpoint-map snapshots. (default: 1)
+    -f, --filter <string> Keep only interfaces whose UUID, name, protocol or binding matches this case-insensitive substring. (default: "")
+
+  Output:
+    --debug         Enable debug mode. (default: false)
 ```
 
 ### `cli`
@@ -123,7 +153,7 @@ Open an interactive console against the target. Endpoints are resolved automatic
 through the endpoint mapper, so commands take only an interface UUID and version:
 
 ```
-$ ./msrpc cli --host 10.0.0.5
+$ ./manticore-msrpc cli --host 10.0.0.5
 ■[msrpc://10.0.0.5]> help
 Available commands:
   bind <uuid> <version>                       Bind to an interface and report whether it answers.
@@ -145,6 +175,45 @@ Available commands:
 > Note: opnum probing is most precise against an authenticated session. Over an
 > unauthenticated bind, interfaces that require authentication answer every call with
 > `nca_s_fault_access_denied` (which masks the opnum-range signal)
+
+#### Console options
+
+```text
+$ ./manticore-msrpc cli --help
+Usage: manticore-msrpc cli [--domain <string>] [--username <string>] [--password <string>] [--hashes <string>] --host <string> [--transport <string>] [--port <tcp port>] [--debug]
+
+
+  Authentication:
+    -d, --domain <string>   Active Directory domain to authenticate to (smb transport). (default: "")
+    -u, --username <string> User to authenticate as (smb transport). (default: "")
+    -p, --password <string> Password to authenticate with (smb transport). (default: "")
+    -H, --hashes <string>   NT/LM hashes, format is LMhash:NThash (smb transport). (default: "")
+
+  Connection Settings:
+    --host <string>          Hostname or IP address of the target machine.
+    -t, --transport <string> Transport to reach the endpoint mapper: 'tcp' (ncacn_ip_tcp) or 'smb' (ncacn_np). (default: "tcp")
+    --port <tcp port>        Endpoint mapper port (default: 135 for tcp, 445 for smb). (default: 0)
+
+  Output:
+    --debug         Enable debug mode. (default: false)
+```
+
+## Demonstration
+
+This run queries a loopback endpoint mapper fixture for the Server Service (`srvsvc`).
+
+```text
+$ ./manticore-msrpc dump --host 127.0.0.1 --port 44167 --filter srvsvc
+manticore-msrpc - by Remi GASCOU (Podalirius) @ TheManticoreProject - v1.0.0
+
+[2026-12-29 22h20m54s.429842] [>] Enumerating RPC endpoints on 127.0.0.1
+[2026-12-29 22h20m54s.429891] [>] Registered interfaces (1):
+[2026-12-29 22h20m54s.429894]   └── srvsvc 4b324fc8-1670-01d3-1278-5a47bf6ee188 v3.0 (MS-SRVS - Server Service)
+[2026-12-29 22h20m54s.429897]       └── ncacn_ip_tcp:127.0.0.1[49152] 'Local fixture'
+[2026-12-29 22h20m54s.429898]
+[2026-12-29 22h20m54s.429900] [>] Found 1 endpoints across 1 interfaces.
+[2026-12-29 22h20m54s.429904] Done.
+```
 
 ## Contributing
 

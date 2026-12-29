@@ -3,7 +3,7 @@ package main
 // msrpc - MS-RPC / DCE-RPC reconnaissance over the endpoint mapper, behind one
 // protocol-noun binary with verb subcommands:
 //
-//	msrpc dump [options]   # enumerate ALL registered RPC endpoints
+//	manticore-msrpc dump [options]   # enumerate ALL registered RPC endpoints
 //
 // main.go only declares the flag variables, lets each mode register its sub-parser,
 // builds the shared config and dispatches to the matching mode's Run function.
@@ -16,9 +16,9 @@ import (
 	"github.com/TheManticoreProject/goopts/parser"
 
 	"github.com/TheManticoreProject/msrpc/config"
-	"github.com/TheManticoreProject/msrpc/core/mode_cli"
-	"github.com/TheManticoreProject/msrpc/core/mode_dump"
-	"github.com/TheManticoreProject/msrpc/core/mode_monitor"
+	"github.com/TheManticoreProject/msrpc/modes/mode_cli"
+	"github.com/TheManticoreProject/msrpc/modes/mode_dump"
+	"github.com/TheManticoreProject/msrpc/modes/mode_monitor"
 )
 
 var (
@@ -47,10 +47,9 @@ var (
 
 func parseArgs() {
 	ap := parser.ArgumentsParser{
-		Banner: "msrpc - by Remi GASCOU (Podalirius) @ TheManticoreProject - v1.0.0",
+		Banner: "manticore-msrpc - by Remi GASCOU (Podalirius) @ TheManticoreProject - v1.0.0",
 	}
 	ap.SetOptShowBannerOnHelp(true)
-	ap.SetOptShowBannerOnRun(true)
 	ap.SetupSubParsing("mode", &mode, true)
 
 	// dump =====================================================================================
@@ -61,6 +60,9 @@ func parseArgs() {
 	mode_cli.SetupSubParser(&ap, &debug, &host, &transport, &port, &authDomain, &authUsername, &authPassword, &authHashes)
 
 	ap.Parse()
+	if !asJSON {
+		fmt.Printf("%s\n\n", ap.Banner)
+	}
 }
 
 func main() {
@@ -68,7 +70,7 @@ func main() {
 
 	creds, err := credentials.NewCredentials(authDomain, authUsername, authPassword, authHashes)
 	if err != nil {
-		logger.Warn(fmt.Sprintf("Error creating credentials: %s", err))
+		logger.Warnf("Error creating credentials: %s", err)
 		return
 	}
 
@@ -85,22 +87,24 @@ func main() {
 	switch mode {
 	case "dump":
 		if err := mode_dump.Run(filter, asJSON, cfg); err != nil {
-			logger.Warn(fmt.Sprintf("Error in dump mode: %s", err))
+			logger.Warnf("Error in dump mode: %s", err)
 		}
 
 	case "monitor":
 		if err := mode_monitor.Run(filter, monitorInterval, cfg); err != nil {
-			logger.Warn(fmt.Sprintf("Error in monitor mode: %s", err))
+			logger.Warnf("Error in monitor mode: %s", err)
 		}
 
 	case "cli":
 		if err := mode_cli.Run(cfg); err != nil {
-			logger.Warn(fmt.Sprintf("Error in cli mode: %s", err))
+			logger.Warnf("Error in cli mode: %s", err)
 		}
 
 	default:
-		logger.Warn(fmt.Sprintf("Invalid mode '%s'.", mode))
+		logger.Warnf("Invalid mode '%s'.", mode)
 	}
 
-	logger.Print("Done.")
+	if !asJSON {
+		logger.Print("Done.")
+	}
 }
